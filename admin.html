@@ -1,0 +1,192 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PyLauncher License Admin</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 25px;
+  background: #101010;
+  color: white;
+  font-family: Arial, sans-serif;
+}
+main {
+  max-width: 550px;
+  margin: 60px auto;
+  background: #1b1b1b;
+  border: 1px solid #383838;
+  border-radius: 12px;
+  padding: 28px;
+}
+h1 { color: #ff4545; }
+p { color: #bbb; line-height: 1.5; }
+label { display: block; margin: 18px 0 8px; }
+input, select {
+  width: 100%;
+  padding: 13px;
+  background: #101010;
+  color: white;
+  border: 1px solid #444;
+  border-radius: 6px;
+}
+button {
+  width: 100%;
+  margin-top: 22px;
+  padding: 14px;
+  border: 0;
+  border-radius: 7px;
+  background: #ed3030;
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+}
+button:hover { background: #ff5050; }
+button:disabled { opacity: .5; cursor: wait; }
+.result {
+  display: none;
+  margin-top: 22px;
+  padding: 18px;
+  background: #101010;
+  border: 1px solid #444;
+  border-radius: 8px;
+}
+#licenseKey {
+  color: #ff7777;
+  overflow-wrap: anywhere;
+  font-size: 19px;
+  font-weight: bold;
+}
+#status { margin-top: 18px; }
+.copy {
+  background: #333;
+  margin-top: 12px;
+}
+.back { color: #ff7777; }
+</style>
+</head>
+<body>
+
+<main>
+  <a class="back" href="./">← PyLauncher website</a>
+
+  <h1>License Admin</h1>
+  <p>Create PyLauncher license keys.</p>
+
+  <form id="licenseForm">
+    <label for="adminToken">Admin token</label>
+    <input
+      id="adminToken"
+      type="password"
+      autocomplete="off"
+      required
+      placeholder="Enter your private admin token">
+
+    <label for="maxDevices">Maximum devices</label>
+    <select id="maxDevices">
+      <option value="1">1 device</option>
+      <option value="2">2 devices</option>
+      <option value="3">3 devices</option>
+      <option value="5">5 devices</option>
+      <option value="10">10 devices</option>
+      <option value="25">25 devices</option>
+      <option value="50">50 devices</option>
+      <option value="100">100 devices</option>
+    </select>
+
+    <button id="generateButton" type="submit">
+      Generate License
+    </button>
+  </form>
+
+  <div class="result" id="result">
+    <h3>License created!</h3>
+    <p>Your new license key:</p>
+    <div id="licenseKey"></div>
+    <p id="deviceInfo"></p>
+    <button class="copy" id="copyButton" type="button">
+      Copy License Key
+    </button>
+  </div>
+
+  <p id="status" role="status"></p>
+</main>
+
+<script>
+const WORKER_URL =
+  "https://launcherpylicense.ragnar2017gmail.workers.dev";
+
+const form = document.getElementById("licenseForm");
+const button = document.getElementById("generateButton");
+const statusText = document.getElementById("status");
+const resultBox = document.getElementById("result");
+const licenseKey = document.getElementById("licenseKey");
+
+form.addEventListener("submit", async function(event) {
+  event.preventDefault();
+
+  const adminToken =
+    document.getElementById("adminToken").value;
+
+  const maxDevices =
+    Number(document.getElementById("maxDevices").value);
+
+  button.disabled = true;
+  button.textContent = "Creating license...";
+  statusText.textContent = "";
+  resultBox.style.display = "none";
+
+  try {
+    const response = await fetch(WORKER_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + adminToken
+      },
+      body: JSON.stringify({
+        action: "create",
+        maxDevices: maxDevices
+      })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok || !data.success) {
+      throw new Error(
+        data.error || "Could not create license."
+      );
+    }
+
+    licenseKey.textContent = data.licenseKey;
+
+    document.getElementById("deviceInfo").textContent =
+      "Maximum devices: " + data.maxDevices;
+
+    resultBox.style.display = "block";
+    statusText.textContent = "License saved in Firebase.";
+
+    document.getElementById("adminToken").value = "";
+
+  } catch (error) {
+    statusText.textContent = "Error: " + error.message;
+  }
+
+  button.disabled = false;
+  button.textContent = "Generate License";
+});
+
+document.getElementById("copyButton").addEventListener("click", async function() {
+  try {
+    await navigator.clipboard.writeText(licenseKey.textContent);
+    statusText.textContent = "License copied!";
+  } catch {
+    statusText.textContent = "Copy failed. Select the key and copy it manually.";
+  }
+});
+</script>
+
+</body>
+</html>
